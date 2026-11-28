@@ -18,13 +18,11 @@ import io.modelcontextprotocol.spec.McpSchema
 import org.typelevel.log4cats.{LoggerFactory, StructuredLogger}
 import org.typelevel.otel4s.metrics.Meter
 import org.typelevel.otel4s.oteljava.context.Context
-import org.typelevel.otel4s.trace.Tracer
 import reactor.core.publisher.Mono
 import tools.jackson.databind.json.JsonMapper
 
 import io.github.serhiip.constellations.ToolDispatcher
 import io.github.serhiip.constellations.common.Codecs.given
-import io.github.serhiip.constellations.common.Observability.*
 import io.github.serhiip.constellations.common.{FunctionCall, FunctionDeclaration, Schema, Struct}
 
 trait MCPToolProvider[F[_]]:
@@ -37,34 +35,32 @@ object MCPToolProvider:
 
   final case class Config(jsonMapper: McpJsonMapper)
 
-  def apply[F[_]: Sync: Tracer: LoggerFactory: Meter](
+  def apply[F[_]: Sync: LoggerFactory: Meter](
       dispatcher: Dispatcher[F]
   )(using Local[F, Context]): Reader[Config, F[MCPToolProvider[F]]] =
     Reader: config =>
       for
         given StructuredLogger[F] <- LoggerFactory[F].create
         bridge                    <- ReactorBridge[F](dispatcher)
-      yield traced(core[F](bridge, config, CallScope.javaContext[F]))
+      yield logged(core[F](bridge, config, CallScope.javaContext[F]))
 
   def core[F[_]: Applicative](bridge: ReactorBridge[F], config: MCPToolProvider.Config, callScope: CallScope[F]): MCPToolProvider[F] =
     FromToolDispatcher[F](config, bridge, callScope)
 
-  def traced[F[_]: Monad: Tracer](delegate: MCPToolProvider[F])(using StructuredLogger[F]): MCPToolProvider[F] = new:
+  def logged[F[_]: Monad](delegate: MCPToolProvider[F])(using StructuredLogger[F]): MCPToolProvider[F] = new:
     def create(toolDispatcher: ToolDispatcher[F]): F[List[AsyncToolSpecification]] =
-      trace("create", delegate.create(toolDispatcher))
+      log(delegate.create(toolDispatcher))
 
     def createStateless(toolDispatcher: ToolDispatcher[F]): F[List[StatelessAsyncToolSpecification]] =
-      trace("create-stateless", delegate.createStateless(toolDispatcher))
+      log(delegate.createStateless(toolDispatcher))
 
-    private def trace[A](spanName: String, generate: F[List[A]]): F[List[A]] =
-      Tracer[F]
-        .span("mcp-tool-provider", spanName)
-        .logged: logger =>
-          for
-            _     <- logger.trace("Generating MCP tool specifications from tool dispatcher")
-            tools <- generate
-            _     <- logger.trace(s"Generated ${tools.size} MCP tool specifications")
-          yield tools
+    private def log[A](generate: F[List[A]]): F[List[A]] =
+      val logger = StructuredLogger[F]
+      for
+        _     <- logger.trace("Generating MCP tool specifications from tool dispatcher")
+        tools <- generate
+        _     <- logger.trace(s"Generated ${tools.size} MCP tool specifications")
+      yield tools
 
   val defaultConfig: Config = Config(JacksonMcpJsonMapper(JsonMapper.builder().build()))
 

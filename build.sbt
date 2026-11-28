@@ -163,7 +163,9 @@ lazy val `constellations-mcp` = (project in file("mcp"))
   .settings(
     name         := "constellations-mcp",
     scalaVersion := "3.3.8",
-    libraryDependencies ++= Dependencies.constellationsMcp
+    libraryDependencies ++= Dependencies.constellationsMcp,
+    Test / fork  := true,
+    Test / javaOptions += "-Dcats.effect.trackFiberContext=true"
   )
   .dependsOn(`constellations-common`)
 
