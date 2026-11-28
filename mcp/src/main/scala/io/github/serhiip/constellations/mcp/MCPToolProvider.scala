@@ -3,18 +3,21 @@ package io.github.serhiip.constellations.mcp
 import scala.jdk.CollectionConverters.*
 
 import cats.data.Reader
-import cats.{Applicative, Functor, Monad}
 import cats.effect.kernel.Sync
 import cats.effect.std.Dispatcher
+import cats.mtl.Local
 import cats.syntax.all.*
+import cats.{Applicative, Functor, Monad, ~>}
 
 import io.circe.syntax.*
+import io.modelcontextprotocol.common.McpTransportContext
 import io.modelcontextprotocol.json.McpJsonMapper
 import io.modelcontextprotocol.json.jackson3.JacksonMcpJsonMapper
-import io.modelcontextprotocol.server.{McpServerFeatures, McpStatelessServerFeatures}
+import io.modelcontextprotocol.server.{McpAsyncServerExchange, McpServerFeatures, McpStatelessServerFeatures}
 import io.modelcontextprotocol.spec.McpSchema
 import org.typelevel.log4cats.{LoggerFactory, StructuredLogger}
 import org.typelevel.otel4s.metrics.Meter
+import org.typelevel.otel4s.oteljava.context.Context
 import org.typelevel.otel4s.trace.Tracer
 import reactor.core.publisher.Mono
 import tools.jackson.databind.json.JsonMapper
@@ -34,15 +37,17 @@ object MCPToolProvider:
 
   final case class Config(jsonMapper: McpJsonMapper)
 
-  def apply[F[_]: Sync: Tracer: LoggerFactory: Meter](dispatcher: Dispatcher[F]): Reader[Config, F[MCPToolProvider[F]]] =
+  def apply[F[_]: Sync: Tracer: LoggerFactory: Meter](
+      dispatcher: Dispatcher[F]
+  )(using Local[F, Context]): Reader[Config, F[MCPToolProvider[F]]] =
     Reader: config =>
       for
         given StructuredLogger[F] <- LoggerFactory[F].create
         bridge                    <- ReactorBridge[F](dispatcher)
-      yield traced(core[F](bridge, config))
+      yield traced(core[F](bridge, config, CallScope.javaContext[F]))
 
-  def core[F[_]: Applicative](bridge: ReactorBridge[F], config: MCPToolProvider.Config): MCPToolProvider[F] =
-    FromToolDispatcher[F](config, bridge)
+  def core[F[_]: Applicative](bridge: ReactorBridge[F], config: MCPToolProvider.Config, callScope: CallScope[F]): MCPToolProvider[F] =
+    FromToolDispatcher[F](config, bridge, callScope)
 
   def traced[F[_]: Monad: Tracer](delegate: MCPToolProvider[F])(using StructuredLogger[F]): MCPToolProvider[F] = new:
     def create(toolDispatcher: ToolDispatcher[F]): F[List[AsyncToolSpecification]] =
@@ -63,7 +68,8 @@ object MCPToolProvider:
 
   val defaultConfig: Config = Config(JacksonMcpJsonMapper(JsonMapper.builder().build()))
 
-  private final class FromToolDispatcher[F[_]: Functor](config: Config, bridge: ReactorBridge[F]) extends MCPToolProvider[F]:
+  private final class FromToolDispatcher[F[_]: Functor](config: Config, bridge: ReactorBridge[F], callScope: CallScope[F])
+      extends MCPToolProvider[F]:
     def create(toolDispatcher: ToolDispatcher[F]): F[List[AsyncToolSpecification]] =
       toolDispatcher.getFunctionDeclarations.map(_.map(toAsyncToolSpecification(toolDispatcher, config.jsonMapper)))
 
@@ -76,7 +82,9 @@ object MCPToolProvider:
       McpServerFeatures.AsyncToolSpecification
         .builder()
         .tool(toMcpTool(declaration, jsonMapper))
-        .callHandler((_, request) => dispatch(toolDispatcher, declaration)(request))
+        .callHandler((exchange, request) =>
+          dispatch(toolDispatcher, declaration, callScope.capture(transportOf(exchange), request))(request)
+        )
         .build()
 
     private def toStatelessAsyncToolSpecification(toolDispatcher: ToolDispatcher[F], jsonMapper: McpJsonMapper)(
@@ -85,17 +93,20 @@ object MCPToolProvider:
       McpStatelessServerFeatures.AsyncToolSpecification
         .builder()
         .tool(toMcpTool(declaration, jsonMapper))
-        .callHandler((_, request) => dispatch(toolDispatcher, declaration)(request))
+        .callHandler((transport, request) => dispatch(toolDispatcher, declaration, callScope.capture(Option(transport), request))(request))
         .build()
 
-    private def dispatch(toolDispatcher: ToolDispatcher[F], declaration: FunctionDeclaration)(
+    private def dispatch(toolDispatcher: ToolDispatcher[F], declaration: FunctionDeclaration, scope: F ~> F)(
         request: McpSchema.CallToolRequest
     ): Mono[McpSchema.CallToolResult] =
       val args = Option(request.arguments()).fold(Map.empty)(_.asScala.toMap)
       val call = FunctionCall(declaration.name, Struct.fromMap(args), None)
       bridge
-        .toMono(toolDispatcher.dispatch(call).map(toCallToolResult))
+        .toMono(scope(toolDispatcher.dispatch(call).map(toCallToolResult)))
         .onErrorResume(error => Mono.just(toErrorResult(error)))
+
+    private def transportOf(exchange: McpAsyncServerExchange): Option[McpTransportContext] =
+      Option(exchange).flatMap(value => Option(value.transportContext()))
 
     private def toMcpTool(declaration: FunctionDeclaration, jsonMapper: McpJsonMapper): McpSchema.Tool =
       val builder = McpSchema.Tool.builder().name(declaration.name)

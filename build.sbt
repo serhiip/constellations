@@ -111,7 +111,7 @@ lazy val `constellations-openrouter-schema` = (project in file("openrouter-schem
   .enablePlugins(OpenApiCodegenPlugin)
   .settings(commonReleaseSettings)
   .settings(
-    name := "constellations-openrouter-schema",
+    name         := "constellations-openrouter-schema",
     openApiSpecs := Seq(
       OpenApiSpec(
         name = "OpenRouter",
@@ -181,10 +181,14 @@ lazy val `constellations-typesafe-ai` = (project in file("typesafe-ai"))
 
 lazy val `constellations-examples` = (project in file("examples"))
   .settings(
-    name           := "constellations-examples",
-    scalaVersion   := "3.9.0",
-    libraryDependencies ++= Dependencies.logging ++ Dependencies.logback ++ Dependencies.googleCloudNio ++ Dependencies.awsSignin,
-    publish / skip := true,
+    name               := "constellations-examples",
+    scalaVersion       := "3.9.0",
+    libraryDependencies ++= Dependencies.logging ++ Dependencies.logback ++ Dependencies.googleCloudNio ++ Dependencies.awsSignin ++ Dependencies.otelExporterOtlp,
+    publish / skip     := true,
+    // McpTraceGapExample reads this while constructing its IORuntime. Unforked `run` ignores javaOptions.
+    run / fork         := true,
+    run / connectInput := true,
+    run / javaOptions += "-Dcats.effect.trackFiberContext=true",
     // Scala 3.9 deprecates -Xfatal-warnings (emitted by tpolecat); replace with -Werror.
     scalacOptions --= Seq("-Xfatal-warnings"),
     scalacOptions += "-Werror"

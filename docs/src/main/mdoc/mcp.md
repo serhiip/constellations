@@ -32,7 +32,7 @@ val calculator = new Calculator[IO]:
 val toolDispatcher = ToolDispatcher.generate[IO](calculator)
 
 Dispatcher.parallel[IO].use { dispatcher =>
-  val mcpToolSpec = MCPToolProvider.core[IO](ReactorBridge.core[IO](dispatcher), MCPToolProvider.defaultConfig)
+  val mcpToolSpec = MCPToolProvider.core[IO](ReactorBridge.core[IO](dispatcher), MCPToolProvider.defaultConfig, CallScope.none[IO])
   mcpToolSpec.create(toolDispatcher)
 }
 ```

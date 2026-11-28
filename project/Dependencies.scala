@@ -3,6 +3,8 @@ import sbt.*
 object Dependencies {
   val catsEffectVersion      = "3.6.0"
   val otel4sVersion          = "1.0.0"
+  // Matches the OpenTelemetry Java SDK version used by otel4s 1.0.0.
+  val openTelemetryVersion   = "1.62.0"
   val munitCatsEffectVersion = "2.0.0"
   val munitVersion           = "1.0.0"
   val scalacheckVersion      = "1.18.1"
@@ -27,6 +29,10 @@ object Dependencies {
   )
 
   val otel4sCore = Seq("org.typelevel" %% "otel4s-core" % otel4sVersion)
+
+  val otelExporterOtlp = Seq(
+    "io.opentelemetry" % "opentelemetry-exporter-otlp" % openTelemetryVersion
+  )
 
   val otel4s = Seq(
     "org.typelevel" %% "otel4s-oteljava"                 % otel4sVersion,

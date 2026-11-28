@@ -39,7 +39,7 @@ class MCPToolProviderTest extends CatsEffectSuite:
     Dispatcher
       .parallel[IO]
       .use: dispatcher =>
-        val mcpToolSpec = MCPToolProvider.core[IO](ReactorBridge.core[IO](dispatcher), MCPToolProvider.defaultConfig)
+        val mcpToolSpec = MCPToolProvider.core[IO](ReactorBridge.core[IO](dispatcher), MCPToolProvider.defaultConfig, CallScope.none[IO])
         for
           tools <- mcpToolSpec.create(ToolDispatcher.generate[IO](Calculator))
           tool   = tools.head
@@ -53,7 +53,7 @@ class MCPToolProviderTest extends CatsEffectSuite:
     Dispatcher
       .parallel[IO]
       .use: dispatcher =>
-        val mcpToolSpec = MCPToolProvider.core[IO](ReactorBridge.core[IO](dispatcher), MCPToolProvider.defaultConfig)
+        val mcpToolSpec = MCPToolProvider.core[IO](ReactorBridge.core[IO](dispatcher), MCPToolProvider.defaultConfig, CallScope.none[IO])
         for
           tools <- mcpToolSpec.create(ToolDispatcher.generate[IO](Status))
           tool   = tools.head.tool()
@@ -70,7 +70,7 @@ class MCPToolProviderTest extends CatsEffectSuite:
     Dispatcher
       .parallel[IO]
       .use: dispatcher =>
-        val mcpToolSpec = MCPToolProvider.core[IO](ReactorBridge.core[IO](dispatcher), MCPToolProvider.defaultConfig)
+        val mcpToolSpec = MCPToolProvider.core[IO](ReactorBridge.core[IO](dispatcher), MCPToolProvider.defaultConfig, CallScope.none[IO])
         for
           tools  <- mcpToolSpec.create(ToolDispatcher.generate[IO](Status))
           request = McpSchema.CallToolRequest("status_list_entities", null)
@@ -85,7 +85,7 @@ class MCPToolProviderTest extends CatsEffectSuite:
     Dispatcher
       .parallel[IO]
       .use: dispatcher =>
-        val mcpToolSpec = MCPToolProvider.core[IO](ReactorBridge.core[IO](dispatcher), MCPToolProvider.defaultConfig)
+        val mcpToolSpec = MCPToolProvider.core[IO](ReactorBridge.core[IO](dispatcher), MCPToolProvider.defaultConfig, CallScope.none[IO])
         for
           tools  <- mcpToolSpec.createStateless(ToolDispatcher.generate[IO](Calculator))
           request =
@@ -102,7 +102,7 @@ class MCPToolProviderTest extends CatsEffectSuite:
     Dispatcher
       .parallel[IO]
       .use: dispatcher =>
-        val mcpToolSpec = MCPToolProvider.core[IO](ReactorBridge.core[IO](dispatcher), MCPToolProvider.defaultConfig)
+        val mcpToolSpec = MCPToolProvider.core[IO](ReactorBridge.core[IO](dispatcher), MCPToolProvider.defaultConfig, CallScope.none[IO])
         for
           tools  <- mcpToolSpec.create(ToolDispatcher.generate[IO](Calculator))
           request =
@@ -118,7 +118,7 @@ class MCPToolProviderTest extends CatsEffectSuite:
     Dispatcher
       .parallel[IO]
       .use: dispatcher =>
-        val mcpToolSpec = MCPToolProvider.core[IO](ReactorBridge.core[IO](dispatcher), MCPToolProvider.defaultConfig)
+        val mcpToolSpec = MCPToolProvider.core[IO](ReactorBridge.core[IO](dispatcher), MCPToolProvider.defaultConfig, CallScope.none[IO])
         for
           tools  <- mcpToolSpec.create(ToolDispatcher.generate[IO](MethodsApi))
           nested  = ju.ArrayList[ju.Map[String, Object]]()
