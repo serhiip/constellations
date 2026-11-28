@@ -20,6 +20,8 @@ import io.github.serhiip.constellations.common.Observability.*
 import io.github.serhiip.constellations.dispatcher.*
 import io.github.serhiip.constellations.naming.Configuration
 import io.github.serhiip.constellations.schema.ToSchema
+import org.typelevel.otel4s.AttributeKey.KeySelect
+import org.typelevel.otel4s.AttributeKey
 
 trait ToolDispatcher[F[_]]:
   def dispatch(call: FunctionCall): F[ToolDispatcher.Result]
@@ -102,7 +104,7 @@ object ToolDispatcher:
         def prepare(call: FunctionCall): ValidatedNec[AgentError, F[ToolDispatcher.Result]] = delegate.prepare(call)
 
         def dispatch(call: FunctionCall): F[ToolDispatcher.Result] =
-          val toolName = Attribute("tool_name", call.name)
+          val toolName = Attribute("tool", call.name)
           val traced   = Tracer[F].span("tool-dispatcher", "dispatch")(dispatchSpanAttributes(call)*).logged { logger =>
             for
               _      <- logger.debug(s"Dispatching call: ${call.name} with args ${call.args}")
@@ -120,15 +122,20 @@ object ToolDispatcher:
               case Left(error)             => record(List(toolName), isError = true, isAgentError = false) >> error.raiseError
 
         def dispatchAll(calls: List[FunctionCall]): F[ValidatedNec[AgentError, List[ToolDispatcher.Result]]] =
-          val toolNames = calls.map(call => Attribute("tool_name", call.name))
+          val toolNames = calls.map(call => Attribute("tool", call.name))
           val traced    =
-            Tracer[F].span("tool-dispatcher", "dispatch-all")(Attribute("function_call_count", calls.size.toLong)).logged { logger =>
-              for
-                _      <- logger.debug(s"Dispatching ${calls.size} call(s): ${calls.map(_.name).mkString(",")}")
-                result <- delegate.dispatchAll(calls)
-                _      <- logger.trace(s"DispatchAll result: $result")
-              yield result
-            }
+            Tracer[F]
+              .span("tool-dispatcher", "dispatch-all")(
+                Attribute("function_call_count", calls.size.toLong),
+                Attribute(AttributeKey.stringSeq("tool"), calls.map(_.name))
+              )
+              .logged { logger =>
+                for
+                  _      <- logger.debug(s"Dispatching ${calls.size} call(s): ${calls.map(_.name).mkString(",")}")
+                  result <- delegate.dispatchAll(calls)
+                  _      <- logger.trace(s"DispatchAll result: $result")
+                yield result
+              }
           toolNames
             .foldLeft(traced): (acc, toolName) =>
               meters.callDuration.recordDuration(SECONDS, toolName).surround(acc)

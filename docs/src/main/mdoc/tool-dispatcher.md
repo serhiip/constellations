@@ -246,7 +246,7 @@ catalogDispatcher.getDeclaration[Catalog](_.register).map(_.show).get
 
 See [Values & schemas](value-and-types.md) for the full `@llmHint` field list.
 
-Pass these to your LLM provider as tools, or convert them with [MCP](mcp.md) via `fromToolDispatcher`.
+Pass these to your LLM provider as tools, or convert them with [MCP](mcp.md) via `create`.
 
 Overloaded methods share one entry (they already collide on tool name today); the first declaration wins. Methods with `using` parameter lists eta-expand by applying the given, so a selector for those needs the givens in scope.
 
@@ -288,16 +288,16 @@ Both cases carry the original `FunctionCall` (including `callId` when the provid
 - `Tracer[F]`
 - `LoggerFactory[F]`
 - `Meter[F]`
-- `MonadThrow[F]`
+- `MonadCancelThrow[F]`
 
 ```scala mdoc:compile-only
-import cats.MonadThrow
+import cats.effect.kernel.MonadCancelThrow
 import org.typelevel.log4cats.LoggerFactory
 import org.typelevel.otel4s.metrics.Meter
 import org.typelevel.otel4s.trace.Tracer
 import io.github.serhiip.constellations.ToolDispatcher
 
-def observe[F[_]: Tracer: LoggerFactory: Meter: MonadThrow](
+def observe[F[_]: Tracer: LoggerFactory: Meter: MonadCancelThrow](
     raw: ToolDispatcher[F]
 ): F[ToolDispatcher[F]] =
   ToolDispatcher.observed(raw)

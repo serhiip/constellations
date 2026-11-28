@@ -4,16 +4,16 @@ Constellations components can be wrapped with OpenTelemetry tracing, log4cats lo
 
 ## ToolDispatcher
 
-`ToolDispatcher.observed` returns **`F[ToolDispatcher[F]]`**. Required givens: `Tracer`, `LoggerFactory`, `Meter`, `MonadThrow`.
+`ToolDispatcher.observed` returns **`F[ToolDispatcher[F]]`**. Required givens: `Tracer`, `LoggerFactory`, `Meter`, `MonadCancelThrow`.
 
 ```scala mdoc:compile-only
-import cats.MonadThrow
+import cats.effect.kernel.MonadCancelThrow
 import org.typelevel.log4cats.LoggerFactory
 import org.typelevel.otel4s.metrics.Meter
 import org.typelevel.otel4s.trace.Tracer
 import io.github.serhiip.constellations.ToolDispatcher
 
-def withObservability[F[_]: Tracer: LoggerFactory: Meter: MonadThrow](
+def withObservability[F[_]: Tracer: LoggerFactory: Meter: MonadCancelThrow](
     raw: ToolDispatcher[F]
 ): F[ToolDispatcher[F]] =
   ToolDispatcher.observed(raw)

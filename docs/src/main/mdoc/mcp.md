@@ -13,8 +13,8 @@ This depends on **`constellations-common`**. Both common and MCP are built for *
 ## Quick example
 
 1. Build a `ToolDispatcher` from your traits (`generate` / `to`)
-2. Create `McpToolSpec` with a Cats Effect `Dispatcher`
-3. Call `fromToolDispatcher` to get MCP tool specifications
+2. Create `MCPToolProvider` with a Cats Effect `Dispatcher`
+3. Call `create` to get MCP tool specifications
 4. Register them on an MCP server
 
 ```scala
@@ -32,10 +32,8 @@ val calculator = new Calculator[IO]:
 val toolDispatcher = ToolDispatcher.generate[IO](calculator)
 
 Dispatcher.parallel[IO].use { dispatcher =>
-  for
-    mcpToolSpec <- McpToolSpec.core[IO](dispatcher).run(McpToolSpec.defaultConfig)
-    toolSpecs   <- mcpToolSpec.fromToolDispatcher(toolDispatcher)
-  yield toolSpecs
+  val mcpToolSpec = MCPToolProvider.core[IO](ReactorBridge.core[IO](dispatcher), MCPToolProvider.defaultConfig)
+  mcpToolSpec.create(toolDispatcher)
 }
 ```
 
