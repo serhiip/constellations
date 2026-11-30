@@ -214,7 +214,8 @@ lazy val docs = project
   .settings(
     name                                       := "constellations-docs",
     moduleName                                 := "constellations-docs",
-    scalaVersion                               := "3.9.0",
+    // 3.10+ Scaladoc dropped the broken jQuery SPA intercept, so sidebar links work again.
+    scalaVersion                               := "3.10.1",
     publish / skip                             := true,
     // mdoc emits `$doc.binder(x)` as a non-Unit statement; keep -Werror for everything else.
     tpolecatExcludeOptions ++= Set(
@@ -222,6 +223,12 @@ lazy val docs = project
       org.typelevel.scalacoptions.ScalacOptions.warnNonUnitStatement,
       org.typelevel.scalacoptions.ScalacOptions.warnValueDiscard
     ),
+    // Scala 3.9+ deprecates -Xfatal-warnings (emitted by tpolecat); replace with -Werror.
+    scalacOptions --= Seq("-Xfatal-warnings"),
+    scalacOptions += "-Werror",
+    // Docs Scala is ahead of library modules; mdoc typechecks snippets against 3.10 and
+    // trips on ArrowAssoc `->` deprecations still present in 3.7 sources.
+    scalacOptions += "-Wconf:cat=deprecation:s",
     mdocIn                                     := baseDirectory.value / "src" / "main" / "mdoc",
     mdocOut                                    := baseDirectory.value / ".." / "website" / "docs",
     mdocVariables                              := Map(
