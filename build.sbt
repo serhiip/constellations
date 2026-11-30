@@ -111,8 +111,8 @@ lazy val `constellations-openrouter-schema` = (project in file("openrouter-schem
   .enablePlugins(OpenApiCodegenPlugin)
   .settings(commonReleaseSettings)
   .settings(
-    name         := "constellations-openrouter-schema",
-    openApiSpecs := Seq(
+    name                    := "constellations-openrouter-schema",
+    openApiSpecs            := Seq(
       OpenApiSpec(
         name = "OpenRouter",
         source = OpenApiSource.FromUrl("https://openrouter.ai/openapi.json"),
@@ -241,6 +241,7 @@ lazy val docs = project
         `constellations-common`,
         `constellations-core`,
         `constellations-openrouter`,
+        `constellations-openrouter-schema`,
         `constellations-google-genai`,
         `constellations-gcp-rag-engine`,
         `constellations-typesafe-ai`
