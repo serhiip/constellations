@@ -130,6 +130,9 @@ lazy val `constellations-openrouter-schema` = (project in file("openrouter-schem
         options = GeneratorOptions(fieldNaming = FieldNaming.CamelCase)
       )
     ),
+    // Generated OpenAPI types explode Scaladoc (hundreds of MB). Central still requires a
+    // -javadoc.jar, so publish an empty one; sources remain available for IDE navigation.
+    Compile / doc / sources := Nil,
     libraryDependencies ++= Dependencies.constellationsOpenRouterSchema,
     scalacOptions ++= Seq("-Xmax-inlines:256", "-Wconf:src=src_managed/.*:s")
   )
@@ -231,7 +234,6 @@ lazy val docs = project
         `constellations-common`,
         `constellations-core`,
         `constellations-openrouter`,
-        `constellations-openrouter-schema`,
         `constellations-google-genai`,
         `constellations-gcp-rag-engine`,
         `constellations-typesafe-ai`
