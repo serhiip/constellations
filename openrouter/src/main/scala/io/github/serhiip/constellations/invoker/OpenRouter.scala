@@ -8,10 +8,10 @@ import io.github.serhiip.constellations.*
 import io.github.serhiip.constellations.common.*
 import io.github.serhiip.constellations.common.Codecs.given
 import io.github.serhiip.constellations.openrouter.{Client, CompletionRequest, CompletionResponse}
-import io.github.serhiip.constellations.openrouter.schema.additional.tools.item
 import io.github.serhiip.constellations.openrouter.schema.chat.assistant.images.{Item, ItemImageUrl}
 import io.github.serhiip.constellations.openrouter.schema.chat.content.image.ImageUrl
 import io.github.serhiip.constellations.openrouter.schema.chat.content.items.{ChatContentImage, ChatContentItems, ChatContentText}
+import io.github.serhiip.constellations.openrouter.schema.chat.function.tool as functionTool
 import io.github.serhiip.constellations.openrouter.schema.chat.function.tool.FunctionFunction
 import io.github.serhiip.constellations.openrouter.schema.chat.messages.{
   ChatAssistantMessage,
@@ -123,8 +123,8 @@ object OpenRouter:
       case Message.Tool(content)              => content.toString.some
       case Message.ToolResult(content)        => content.toString.some
 
-  private def toTool(funcDecl: FunctionDeclaration): item.Function =
-    item.Function(
+  private def toTool(funcDecl: FunctionDeclaration): functionTool.Function =
+    functionTool.Function(
       function = FunctionFunction(
         name = funcDecl.name,
         description = funcDecl.description,

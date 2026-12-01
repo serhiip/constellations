@@ -4,8 +4,8 @@ import cats.effect.{IO, Resource}
 import cats.syntax.all.*
 
 import io.circe.{Encoder, Json}
-import io.github.serhiip.constellations.openrouter.schema.additional.tools.item
 import io.github.serhiip.constellations.openrouter.schema.chat.choice.ChatChoice
+import io.github.serhiip.constellations.openrouter.schema.chat.function.tool as functionTool
 import io.github.serhiip.constellations.openrouter.schema.chat.content.image.ImageUrl
 import io.github.serhiip.constellations.openrouter.schema.chat.content.items.{ChatContentImage, ChatContentItems, ChatContentText}
 import io.github.serhiip.constellations.openrouter.schema.chat.finish.reason.enum_.ChatFinishReasonEnum
@@ -564,8 +564,8 @@ final class ClientTest extends CatsEffectSuite:
     }
   }
 
-  private def createSearchTool(): item.Function =
-    item.Function(
+  private def createSearchTool(): functionTool.Function =
+    functionTool.Function(
       function = FunctionFunction(
         name = "search_gutenberg_books",
         description = Some("Search for books in the Project Gutenberg library"),

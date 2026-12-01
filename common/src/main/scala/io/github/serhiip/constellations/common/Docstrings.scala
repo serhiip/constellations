@@ -11,7 +11,6 @@ object Docstrings:
       else if trimmed.startsWith("/*") && trimmed.endsWith("*/") then trimmed.drop(2).dropRight(2)
       else trimmed
     body.linesIterator.map(stripLeadingStar).mkString("\n").trim
-
   private def stripLeadingStar(line: String): String =
     val indentStripped = line.stripLeading
     if indentStripped.startsWith("*") then indentStripped.drop(1).stripLeading

@@ -9,9 +9,9 @@ import io.github.serhiip.constellations.dispatcher.Decoder
 import io.github.serhiip.constellations.handling.OpenRouter.given
 import io.github.serhiip.constellations.invoker.StructuredInvoker
 import io.github.serhiip.constellations.openrouter.*
-import io.github.serhiip.constellations.openrouter.schema.additional.tools.item.Function
 import io.github.serhiip.constellations.openrouter.schema.chat.content.image.ImageUrl
 import io.github.serhiip.constellations.openrouter.schema.chat.content.items.{ChatContentImage, ChatContentItems, ChatContentText}
+import io.github.serhiip.constellations.openrouter.schema.chat.function.tool as functionTool
 import io.github.serhiip.constellations.openrouter.schema.chat.messages.{
   ChatAssistantMessage,
   ChatSystemMessage,
@@ -407,7 +407,7 @@ class OpenRouterTest extends CatsEffectSuite:
       // Verify tool choice is set to auto
       assertEquals(request.toolChoice, Some("auto": ChatNamedToolChoice | ChatServerToolChoice | String))
 
-      val searchTool = tools.head.asInstanceOf[Function]
+      val searchTool = tools.head.asInstanceOf[functionTool.Function]
       assertEquals(searchTool.`type`, "function")
       assertEquals(searchTool.function.name, "search_books")
       assertEquals(searchTool.function.description, Some("Search for books by title or author"))
@@ -424,7 +424,7 @@ class OpenRouterTest extends CatsEffectSuite:
       assertEquals(searchRequired(0).asString.get, "query")
 
       // Verify second tool (calculate)
-      val calcTool = tools(1).asInstanceOf[Function]
+      val calcTool = tools(1).asInstanceOf[functionTool.Function]
       assertEquals(calcTool.`type`, "function")
       assertEquals(calcTool.function.name, "calculate")
       assertEquals(calcTool.function.description, Some("Perform mathematical calculations"))

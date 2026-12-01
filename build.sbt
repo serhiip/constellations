@@ -72,7 +72,6 @@ lazy val root = (project in file("."))
     `constellations-common`,
     `constellations-core`,
     `constellations-openrouter`,
-    `constellations-openrouter-schema`,
     `constellations-google-genai`,
     `constellations-gcp-rag-engine`,
     `constellations-bedrock`,
@@ -99,20 +98,11 @@ lazy val `constellations-core` = (project in file("core"))
   .dependsOn(`constellations-common`)
 
 lazy val `constellations-openrouter` = (project in file("openrouter"))
-  .settings(commonReleaseSettings)
-  .settings(
-    name := "constellations-openrouter",
-    libraryDependencies ++= Dependencies.constellationsOpenRouter,
-    scalacOptions += "-Xmax-inlines:100"
-  )
-  .dependsOn(`constellations-core`, `constellations-openrouter-schema`)
-
-lazy val `constellations-openrouter-schema` = (project in file("openrouter-schema"))
   .enablePlugins(OpenApiCodegenPlugin)
   .settings(commonReleaseSettings)
   .settings(
-    name                    := "constellations-openrouter-schema",
-    openApiSpecs            := Seq(
+    name := "constellations-openrouter",
+    openApiSpecs := Seq(
       OpenApiSpec(
         name = "OpenRouter",
         source = OpenApiSource.FromUrl("https://openrouter.ai/openapi.json"),
@@ -127,15 +117,23 @@ lazy val `constellations-openrouter-schema` = (project in file("openrouter-schem
           "ModelsListResponseData",
           "PublicZdrEndpoint"
         ),
-        options = GeneratorOptions(fieldNaming = FieldNaming.CamelCase)
+        options = GeneratorOptions(fieldNaming = FieldNaming.CamelCase),
+        // Only the paths used by this module. Completions and embeddings request/response
+        // types are handwritten in Client.scala. Qualified: sbt also defines PathFilter.
+        pathFilter = _root_.io.github.serhiip.sbt.openapi.PathFilter(
+          include = List(
+            "/chat/completions".r,
+            "/models".r,
+            "/generation".r
+          )
+        )
       )
     ),
-    // Generated OpenAPI types explode Scaladoc (hundreds of MB). Central still requires a
-    // -javadoc.jar, so publish an empty one; sources remain available for IDE navigation.
-    Compile / doc / sources := Nil,
-    libraryDependencies ++= Dependencies.constellationsOpenRouterSchema,
+    Compile / doc / sources := (Compile / sources).value,
+    libraryDependencies ++= Dependencies.constellationsOpenRouter,
     scalacOptions ++= Seq("-Xmax-inlines:256", "-Wconf:src=src_managed/.*:s")
   )
+  .dependsOn(`constellations-core`)
 
 lazy val `constellations-google-genai` = (project in file("google-genai"))
   .settings(commonReleaseSettings)
@@ -203,7 +201,6 @@ lazy val `constellations-examples` = (project in file("examples"))
     `constellations-google-genai`,
     `constellations-gcp-rag-engine`,
     `constellations-openrouter`,
-    `constellations-openrouter-schema`,
     `constellations-bedrock`,
     `constellations-mcp`,
     `constellations-typesafe-ai`
@@ -241,7 +238,6 @@ lazy val docs = project
         `constellations-common`,
         `constellations-core`,
         `constellations-openrouter`,
-        `constellations-openrouter-schema`,
         `constellations-google-genai`,
         `constellations-gcp-rag-engine`,
         `constellations-typesafe-ai`
@@ -264,7 +260,6 @@ lazy val docs = project
     `constellations-common`,
     `constellations-core`,
     `constellations-openrouter`,
-    `constellations-openrouter-schema`,
     `constellations-google-genai`,
     `constellations-gcp-rag-engine`,
     `constellations-typesafe-ai`

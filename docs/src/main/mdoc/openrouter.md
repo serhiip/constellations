@@ -19,6 +19,8 @@ Add the dependency:
 libraryDependencies += "io.github.serhiip" %% "constellations-openrouter" % "@VERSION@"
 ```
 
+Generated types under `io.github.serhiip.constellations.openrouter.schema` ship inside this artifact. They cover chat completions, the model list, and generation stats. The separate `constellations-openrouter-schema` artifact is discontinued.
+
 ## Usage
 
 Create a client:
