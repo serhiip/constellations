@@ -4,7 +4,7 @@ object Dependencies {
   val catsEffectVersion      = "3.6.0"
   val otel4sVersion          = "1.0.0"
   // Matches the OpenTelemetry Java SDK version used by otel4s 1.0.0.
-  val openTelemetryVersion   = "1.62.0"
+  val openTelemetryVersion   = "1.68.0"
   val munitCatsEffectVersion = "2.0.0"
   val munitVersion           = "1.0.0"
   val scalacheckVersion      = "1.18.1"
