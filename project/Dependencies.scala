@@ -6,7 +6,7 @@ object Dependencies {
   // Matches the OpenTelemetry Java SDK version used by otel4s 1.0.0.
   val openTelemetryVersion   = "1.62.0"
   val munitCatsEffectVersion = "2.0.0"
-  val munitVersion           = "1.0.0"
+  val munitVersion           = "1.3.1"
   val scalacheckVersion      = "1.18.1"
   val circeVersion           = "0.14.10"
   val http4sVersion          = "0.23.30"
